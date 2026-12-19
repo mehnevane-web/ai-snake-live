@@ -1,0 +1,4 @@
+import express from 'express'; import http from 'http'; import path from 'path'; import {fileURLToPath} from 'url'; import {config} from './config.js'; import {attachBridge,startTikTokConnector,validateEvent,broadcast} from './tiktok-bridge.js';
+const __dirname=path.dirname(fileURLToPath(import.meta.url)); const app=express(); const server=http.createServer(app); app.use(express.json()); app.use(express.static(__dirname)); app.get('/health',(req,res)=>res.json({ok:true,service:'ai-snake-live'}));
+const wss=attachBridge(server,e=>{}); app.post('/api/simulate',(req,res)=>{const e=validateEvent(req.body); if(!e)return res.status(400).json({ok:false}); for(const s of wss.clients)if(s.readyState===1)s.send(JSON.stringify({type:'event',event:e})); res.json({ok:true,event:e});});
+server.listen(config.port,'0.0.0.0',()=>{console.log(`AI Snake Live on ${config.port}`); startTikTokConnector(e=>{const event=validateEvent(e);if(event)broadcast(wss,{type:'event',event});});});
